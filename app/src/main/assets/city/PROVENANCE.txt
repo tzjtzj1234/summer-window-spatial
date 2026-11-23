@@ -1,0 +1,55 @@
+Second-floor Japanese intersection — SGS-assisted geometry with true Cycles lightmaps
+
+Reference inputs: four user-supplied images imported from Downloads/未命名文件夹.
+Original images and source hashes are retained in .scratch/reference-intersection/references
+and asset-manifest.json. The reference images are not embedded as scene billboards.
+
+Three hero buildings were generated through SGS Seedream5Pro conditioning images
+and Tripo-V3.1 textured GLBs. Source models and task receipts are preserved in
+.scratch/reference-intersection/assets.
+This revision retains roof/tile/rooftop geometry, removes the bowed lower facades,
+and rebuilds planar walls, straight window frames, balcony slabs and railings.
+Soffits bridge retained roofs to repaired facades.
+
+The final Blender composition was rebuilt against intersection.jpg rather than
+reusing the earlier front-facing arrangement. The authored scene is yawed 8.5 degrees;
+Street and Vegetation receive a +5m X correction so the branch road vanishes at
+left, the left building row faces the branch, the tile shop dominates middle-right,
+the apartment rises behind it, and the blue-awning building is cropped at right.
+
+Street, background buildings, signal lights, wires, bicycles, sidewalks, foliage
+and frame geometry are authored programmatically in Blender or Kotlin.
+Revision 11 replaces the inward-open leaves and transom with shallow slim cedar
+perimeter trim, leaving the full 1.112 by 0.816 design-metre aperture unobstructed.
+Eye height is 5.2 authored metres (second floor); runtime scale 0.18.
+
+Lighting: actual Cycles CPU 32-sample DIFFUSE_DIRECT + DIFFUSE_INDIRECT + COLOR.
+Six BakeUV atlases: Shop, Apartment, BlueBuilding, Street, Vegetation, DistantGround.
+Original bake PNGs and sampling reports remain in the authoring directory.
+Final atlases use texel padding and quality-97 JPEG packing, rendered unlit at runtime.
+SGS SourceUV is used for original roof textures while baking, then removed from
+the final asset so all delivered materials reference BakeUV as TEXCOORD_0.
+
+Revision 10: the shop is widened and locally rotated 12 degrees, the apartment
+locally rotated 8 degrees. The cream front canopy and green side awning follow
+the reference. Concrete noise is softened and the foreground canopy repositioned.
+Six city lightmaps are rebaked after these geometry and lighting changes.
+Thin Street hardware receives enlarged BakeUV islands and a separate final rebake.
+Fourteen main-pole faces have at least 9px width and no black centre samples.
+
+Revision 13 sky: user-supplied artifacts_skybox_equirect_01_refmatch.png,
+resized to a 4096x2048 opaque panorama. The delivered sky starts at 180-degree
+yaw and drifts sinusoidally by +/-12 degrees at no more than .035 degrees/second.
+Its transform is written at most 2 times/second through the scene-local ECS clock.
+The archived reference_sky.py and Reference_Cloud_Sky.blend are not active.
+No transparent sky layers or volume effects are shipped.
+
+Revision 11 city materials: comic_materials.py reduces procedural mottling and
+micro-bump, gently increases paint saturation, and uses brighter sunlight plus
+pale blue-white diffuse fill. All six Cycles lightmaps are regenerated; geometry,
+repaired UVs, roof texture detail, and the revision-10 panorama are preserved.
+
+CityGeometry contains the six atlas meshes; SkyDome is separate and excluded from fit.
+DistantGround is the placement anchor, source ground Y=0 and front Z=36 (glTF).
+Pipeline, editable Blender source, bake and verification evidence:
+.scratch/reference-intersection/scene/

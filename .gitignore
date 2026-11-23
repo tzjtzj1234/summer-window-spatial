@@ -1,0 +1,55 @@
+# Gradle files
+.gradle/
+.kotlin/
+build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS Files
+*.log
+.DS_Store
+
+# Android Studio generated files and folders
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+output.json
+
+# IntelliJ
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling
+*.hprof
+
+# Local agent, authoring, profiling, and generated evidence
+.agents/
+.cursor/
+.dbg/
+.pico/
+.pico-env.json
+.scratch/
+exports/
+scenes/
+AGENTS.md
+PICO-SPATIAL-AGENTIC-TOOLS.AGENTS.md
+
+# Local Python and 3D authoring environments
+.venv/
+*.blend
+*.perfetto-trace
+
+# Local release progress; public submission copy and artwork remain tracked
+release/vibelab/checklist.md
