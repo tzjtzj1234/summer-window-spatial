@@ -8,23 +8,35 @@ import com.pico.spatial.core.ecs.System
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
 import com.pico.spatial.core.math.Color4
-import com.pico.spatial.core.math.EulerAngles
+import com.pico.spatial.core.math.Vector3
 import kotlin.math.sin
 
 /** One clock per window; two same-facing heads share phases, never two lit colours. */
 class TrafficSignalComponent(
     val lamps: List<List<PhysicallyBasedMaterial>> = emptyList(),
-    val sky: TransformComponent? = null,
+    val clouds: List<CloudDrift> = emptyList(),
 ) : Component() {
+    internal var encounters: WindowEncounters? = null
+    internal var sash: SlidingSash? = null
     var elapsed = 0f
     var phase = -1
     var lastStrength = -1f
     var completedCycles = 0
-    var skyTime = 0.0
-    var skyUpdateTime = 0f
-    var skyLogTime = 0f
+    var cloudLogTime = 0f
 
-    override fun clone(): Component = TrafficSignalComponent(lamps, sky)
+    override fun clone(): Component = TrafficSignalComponent(lamps)
+}
+
+class CloudDrift(private val transform: TransformComponent, private val speed: Float, private val edge: Float) {
+    private val home = transform.position
+    var x = home.x
+        private set
+
+    fun update(delta: Float) {
+        x += speed * delta
+        if (x >= edge) x = ((x + edge) % (2f * edge)) - edge
+        transform.setPosition(Vector3(x, home.y, home.z))
+    }
 }
 
 class TrafficSignalSystem : System() {
@@ -33,20 +45,14 @@ class TrafficSignalSystem : System() {
             val state = entity.components.get<TrafficSignalComponent>() ?: continue
             if (state.lamps.size != 3) continue
             val delta = context.deltaTime
-            if (!delta.isFinite() || delta < 0f) continue
-            state.skyTime = (state.skyTime + delta) % SKY_PERIOD
-            state.skyUpdateTime += delta
-            state.skyLogTime += delta
-            if (state.sky != null && state.skyUpdateTime >= .5f) {
-                state.skyUpdateTime %= .5f
-                // Bounded, gentle drift keeps the source panorama's internal seam
-                // outside the front view, with no extra geometry or blended layer.
-                val yaw = (180.0 + 12.0 * sin(state.skyTime * SKY_FREQUENCY)).toFloat()
-                state.sky.setEulerAngles(EulerAngles(0f, yaw, 0f))
-                if (state.skyLogTime >= 30f) {
-                    state.skyLogTime %= 30f
-                    Log.i(CityScene.TAG, "sky_drift yaw=$yaw maxDegreesPerSecond=.035 updateHzMax=2")
-                }
+            if (!delta.isFinite() || delta <= 0f) continue
+            state.encounters?.update(delta)
+            state.sash?.update(delta)
+            state.clouds.forEach { it.update(delta) }
+            state.cloudLogTime += delta
+            if (state.clouds.isNotEmpty() && state.cloudLogTime >= 5f) {
+                state.cloudLogTime %= 5f
+                Log.i(CityScene.TAG, "cloud_drift x=${state.clouds.joinToString { it.x.toString() }}")
             }
             state.elapsed += delta
             if (state.elapsed >= 18f) {
@@ -64,7 +70,7 @@ class TrafficSignalSystem : System() {
             val strength = 16f * t * t * (3f - 2f * t)
             val changed = state.phase != phase
             if (changed) {
-                state.lamps.forEach { group -> group.forEach { it.setEmissiveColor(OFF) } }
+                if (state.phase >= 0) state.lamps[state.phase].forEach { it.setEmissiveColor(OFF) }
                 state.phase = phase
                 Log.i(CityScene.TAG, "traffic_phase phase=${NAMES[phase]} " +
                     "cycle=${state.completedCycles} heads=2 activePerHead=1 " +
@@ -80,8 +86,6 @@ class TrafficSignalSystem : System() {
     }
 
     companion object {
-        private const val SKY_FREQUENCY = .035 / 12.0
-        private const val SKY_PERIOD = 2.0 * Math.PI / SKY_FREQUENCY
         private val CONDITION = EntityQueryCondition.hasComponent(TrafficSignalComponent::class.java)
         private val NAMES = arrayOf("green", "yellow", "red")
         val OFF = Color4(0f, 0f, 0f, 1f)
